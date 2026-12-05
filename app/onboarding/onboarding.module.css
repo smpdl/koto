@@ -1,33 +1,31 @@
-.previewToggle {
-  width: 100%;
-  justify-content: space-between;
+.shell:global(.entry-shell) {
+  max-width: 660px;
+  padding-block: clamp(24px, 5vh, 48px);
 }
 
-.previewToggle[aria-expanded='true'] .previewArrow {
-  transform: rotate(180deg);
+.shell > :global(.brand) {
+  margin-bottom: 24px;
 }
 
-.example {
-  margin-top: 8px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--cream);
+.shell :global(.entry-card) {
+  padding: clamp(20px, 5vw, 40px);
 }
 
-.exampleJapanese {
-  font-size: 1.2rem;
+.shell :global(.entry-form) {
+  margin-top: 24px;
+  gap: 20px;
 }
 
-.exampleTranslation,
-.exampleSection p {
-  color: var(--muted);
+.shell :global(.setup-choices) {
+  gap: clamp(16px, 2.2vh, 24px);
 }
 
-.exampleSection {
-  margin-top: 12px;
+.shell :global(.setup-choice) {
+  gap: 14px;
+  padding: 12px 16px;
 }
 
-.exampleSection h3 {
-  font-weight: 800;
+.shell :global(.setup-choice) small {
+  margin-top: 3px;
+  line-height: 1.45;
 }

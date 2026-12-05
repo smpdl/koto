@@ -1,74 +1,146 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { glossary, type Answer, type Word } from './data';
+import { useEffect, useRef, useState } from 'react';
+import { learning, type History, type Quiz, type ReviewedWord } from './learning-types';
 import { useLearner } from './workspace';
+import { VocabularyDashboard } from './vocabulary';
+
+type Grade = { correct: boolean; choice: string; answer: string };
 
 export function Practice() {
-  const [learner, update] = useLearner();
-  const [words, setWords] = useState<Word[]>([]);
-  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [quiz, setQuiz] = useState<Quiz>();
+  const [results, setResults] = useState<Grade[]>([]);
   const [index, setIndex] = useState(0);
-  const [choice, setChoice] = useState<string>();
-  const word = words[index];
-  const field = index % 2 ? 'reading' : 'meaning';
-  const options = word ? [word, ...glossary.filter(item => item !== word).slice(index, index + 2)].map(item => item[field]).sort() : [];
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const pending = useRef(false);
+  const startId = useRef('');
+  const question = quiz?.questions[index];
+  const grade = results[index];
+
+  useEffect(() => {
+    if (grade) nextButton.current?.focus();
+    else if (quiz) heading.current?.focus();
+  }, [grade, index, quiz]);
+
+  async function run(operation: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await operation();
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
 
   function start() {
-    setWords(glossary.filter(item => learner.saved.length ? learner.saved.includes(item.term) : item.level === learner.level).slice(0, 6));
-    setAnswers([]);
-    setIndex(0);
-    setChoice(undefined);
+    void run(async () => {
+      startId.current ||= crypto.randomUUID();
+      const next = await learning<Quiz>('start', { id: startId.current });
+      setQuiz(next);
+      setResults([]);
+      setIndex(0);
+      startId.current = '';
+    });
   }
 
-  function next() {
-    if (!word || choice === undefined) return;
-    const results = [...answers, { term: word.term, correct: choice === word[field] }];
-    setAnswers(results);
-    setChoice(undefined);
-    setIndex(index + 1);
-    if (index + 1 === words.length) update(previous => ({ ...previous, history: [{ date: new Date().toISOString(), answers: results }, ...previous.history] }));
+  function answer(choice: string) {
+    if (!quiz || grade) return;
+    void run(async () => {
+      const result = await learning<Grade>('answer', { id: quiz.id, index, choice });
+      setResults(previous => [...previous, result]);
+    });
   }
+
+  const quizPanel = quiz || busy || error ? <section className="card section-card">
+      <div className="vocabulary-review-header">
+        <h2>Practice quiz</h2>
+        <button className="secondary" disabled={busy} onClick={() => { setQuiz(undefined); setError(''); }}>Close quiz</button>
+      </div>
+      {question && quiz ? <>
+        <p className="muted">Question {index + 1} of {quiz.questions.length}</p>
+        <h2 ref={heading} tabIndex={-1}>Choose the {question.field}</h2>
+        <p className="word" lang="ja">{question.term}</p>
+        <div className="options">{question.options.map(option =>
+          <button className="secondary" key={option} disabled={busy || Boolean(grade)}
+            aria-pressed={grade?.choice === option} lang={question.field === 'reading' ? 'ja' : 'en'}
+            onClick={() => answer(option)}>{option}</button>)}</div>
+        {grade && <>
+          <p className="feedback" role="status">{grade.correct ? 'Correct!' : <>Answer: <span lang={question.field === 'reading' ? 'ja' : 'en'}>{grade.answer}</span></>}</p>
+          <button ref={nextButton} className="primary" data-sound={index + 1 === quiz.questions.length ? 'complete' : undefined}
+            onClick={() => setIndex(index + 1)}>{index + 1 === quiz.questions.length ? 'See results' : 'Next question'}</button>
+        </>}
+      </> : <>
+        <h2 ref={heading} tabIndex={-1}>{quiz ? 'Review complete' : busy ? 'Preparing quiz…' : 'Quiz unavailable'}</h2>
+        {quiz && <>
+          <p>{results.filter(result => result.correct).length} of {results.length} correct</p>
+          <ul className="rows">{results.map((result, position) =>
+            <li key={position}><span lang="ja">{quiz.questions[position].term}</span><span>{result.correct ? 'Correct' : 'Review again'}</span></li>)}</ul>
+        </>}
+        <div className="actions">
+          <button className="primary" disabled={busy} onClick={start}>{quiz ? 'Practice again' : 'Start quiz'}</button>
+        </div>
+      </>}
+      {busy && <p role="status">Working…</p>}
+      {error && <p role="alert">{error}</p>}
+    </section> : undefined;
 
   return <>
-    <h1 className="sr-only">Vocabulary</h1>
-    <section className="card section-card">
-      {word ? <>
-        <p className="muted">Question {index + 1} of {words.length}</p>
-        <h2>Choose the {field}</h2><p className="word" lang="ja">{word.term}</p>
-        <div className="options">{options.map(option => <button className="secondary" key={option} disabled={choice !== undefined} aria-pressed={choice === option} lang={field === 'reading' ? 'ja' : 'en'} onClick={() => setChoice(option)}>{option}</button>)}</div>
-        {choice !== undefined && <><p className="feedback" role="status">{choice === word[field] ? 'Correct!' : <>Answer: <span lang={field === 'reading' ? 'ja' : 'en'}>{word[field]}</span></>}</p><button className="primary" data-sound={index + 1 === words.length ? "complete" : undefined} onClick={next}>{index + 1 === words.length ? 'See results' : 'Next question'}</button></>}
-      </> : answers.length ? <>
-        <h2>Review complete</h2><p>{answers.filter(answer => answer.correct).length} of {answers.length} correct</p>
-        <ul className="rows">{answers.map(answer => <li key={answer.term}><span lang="ja">{answer.term}</span><span>{answer.correct ? 'Correct' : 'Review again'}</span></li>)}</ul>
-        <button className="primary" onClick={start}>Practice again</button>
-      </> : <><h2>{learner.saved.length ? 'Review saved words' : 'Try a starter quiz'}</h2>
-        <p>{learner.saved.length ? `You have ${learner.saved.length} saved words.` : `Practice a few demo words at ${learner.level}, or save words from a passage.`}</p>
-        <div className="actions"><button className="primary" onClick={start}>Start quiz</button><Link className="secondary" href="/">Back to Learn</Link></div>
-      </>}
-    </section>
+    <h1 className="page-title">Vocabulary</h1>
+    <VocabularyDashboard startQuiz={start} quizBusy={busy} quizPanel={quizPanel}
+      quizActive={Boolean(quiz || busy)} completedQuizId={quiz && index === quiz.questions.length ? quiz.id : undefined} />
   </>;
 }
 
+type ProfileData = { saved: ReviewedWord[]; history: History[] };
+
 export function Profile() {
   const [learner] = useLearner();
+  const [profile, setProfile] = useState<ProfileData>();
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let mounted = true;
+    learning<ProfileData>('profile').then(data => {
+      if (mounted) setProfile(data);
+    }).catch(failure => {
+      if (mounted) setError(failure.message);
+    });
+    return () => { mounted = false; };
+  }, [retry]);
+
   return <>
-    <h1 className="sr-only">Profile</h1>
+    <h1 className="page-title">Profile</h1>
     <div className="profile-grid">
       <section className="card section-card"><h2>Learning preferences</h2>
         <p>Practice level: {learner.level}</p>
         <Link className="secondary" href="/settings#learning-setup">Edit learning setup</Link>
       </section>
-      <section className="card section-card"><h2>Saved vocabulary</h2>
-        {learner.saved.length ? <ul className="rows">{glossary.filter(word => learner.saved.includes(word.term)).map(word => {
-          const results = learner.history.flatMap(session => session.answers).filter(answer => answer.term === word.term);
-          return <li key={word.term}><span><strong lang="ja">{word.term}</strong> · {word.meaning}</span><span>{results.length ? `${results.filter(result => result.correct).length}/${results.length} correct` : 'New'}</span></li>;
-        })}</ul> : <p>Saved words from Learn will appear here.</p>}
-      </section>
-      <section className="card section-card"><h2>Review history</h2>
-        {learner.history.length ? <ul className="rows">{learner.history.map((session, i) => <li key={i}><time dateTime={session.date}>{session.date.slice(0, 10)}</time><span>{session.answers.filter(answer => answer.correct).length}/{session.answers.length} correct</span></li>)}</ul> : <p>Complete a quiz to see your results here.</p>}
-      </section>
+      {error ? <section className="card section-card">
+        <p role="alert">{error}</p>
+        <button className="secondary" onClick={() => { setError(''); setRetry(retry + 1); }}>Retry</button>
+      </section> : !profile ? <p role="status">Loading learning progress…</p> : <>
+        <section className="card section-card"><h2>Saved vocabulary</h2>
+          {profile.saved.length ? <ul className="rows">{profile.saved.map(word =>
+            <li key={word.id}><span><strong lang="ja">{word.term}</strong> · {word.meaning}</span>
+              <span>{word.attempts ? `${word.correct}/${word.attempts} correct` : 'New'}</span></li>)}</ul>
+            : <p>Saved words from Learn will appear here.</p>}
+        </section>
+        <section className="card section-card"><h2>Review history</h2>
+          {profile.history.length ? <ul className="rows">{profile.history.map(session =>
+            <li key={session.id}><time dateTime={session.date}>{session.date.slice(0, 10)}</time>
+              <span>{session.correct}/{session.attempts} correct</span></li>)}</ul>
+            : <p>Answer a quiz question to start your review history.</p>}
+        </section>
+      </>}
     </div>
   </>;
 }

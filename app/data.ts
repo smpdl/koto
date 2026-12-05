@@ -1,12 +1,15 @@
-import { isOnboardingInput, proficiencyLevels, type OnboardingInput, type Proficiency } from './onboarding/profile';
+import type { Proficiency } from './onboarding/profile';
 
-export const learnerStorageKey = 'koto.learner.v1';
 export const levels = ['N5', 'N4', 'N3', 'N2', 'N1'] as const;
 export type Level = typeof levels[number];
 
-export function practiceLevel(proficiency: Proficiency): Level {
-  return levels[proficiencyLevels.indexOf(proficiency)];
-}
+export const proficiencyToLevel: Record<Proficiency, Level> = {
+  novice: 'N5',
+  beginner: 'N4',
+  intermediate: 'N3',
+  upper_intermediate: 'N2',
+  advanced: 'N1',
+};
 
 export const glossary = [
   { term: '図書館', reading: 'としょかん', meaning: 'library', kanji: '図 diagram · 書 writing · 館 building', level: 'N5' },
@@ -20,29 +23,3 @@ export const glossary = [
   { term: '趣旨', reading: 'しゅし', meaning: 'main purpose', kanji: '趣 interest · 旨 intent', level: 'N1' },
   { term: '見解', reading: 'けんかい', meaning: 'point of view', kanji: '見 see · 解 understand', level: 'N1' },
 ];
-export type Word = typeof glossary[number];
-
-export const samples = [
-  { title: 'An afternoon at the library', text: '今日は図書館で日本語を勉強します。', reading: 'きょうは としょかんで にほんごを べんきょうします。', translation: 'Today I’m going to study Japanese at the library.', grammar: 'で marks where the action takes place. を marks what is being studied.' },
-  { title: 'A walk in the park', text: '公園を散歩して、きれいな景色を見ました。', reading: 'こうえんを さんぽして、きれいな けしきを みました。', translation: 'I took a walk in the park and saw some beautiful scenery.', grammar: 'The て form in 散歩して connects two actions in sequence.' },
-];
-
-export type Answer = { term: string; correct: boolean };
-export type Session = { date: string; answers: Answer[] };
-export type Learner = { version: 1; level: Level; saved: string[]; history: Session[]; onboarding?: OnboardingInput; legacyDecision?: 'imported' | 'declined' };
-export const defaultLearner: Learner = { version: 1, level: 'N5', saved: [], history: [] };
-
-export function readLearner(value: string | null): Learner {
-  try {
-    const data = JSON.parse(value ?? 'null') as Learner | null;
-    if (data?.version !== 1 || !levels.includes(data.level) || !Array.isArray(data.saved) ||
-        !data.saved.every(term => glossary.some(word => word.term === term)) ||
-        !Array.isArray(data.history) || !data.history.every(session => session &&
-          typeof session.date === 'string' && Number.isFinite(Date.parse(session.date)) &&
-          Array.isArray(session.answers) && session.answers.every(answer => answer &&
-            typeof answer.correct === 'boolean' && glossary.some(word => word.term === answer.term)))) return defaultLearner;
-    return { ...data, saved: [...new Set(data.saved)], onboarding: isOnboardingInput(data.onboarding) ? data.onboarding : undefined };
-  } catch {
-    return defaultLearner;
-  }
-}

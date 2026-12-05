@@ -1,5 +1,7 @@
 # koto
 
+Koto is a Japanese learning app for reading real-world Japanese, saving vocabulary, and practicing speaking and writing.
+
 ## Local development
 
 ```sh
@@ -15,26 +17,16 @@ Import this repository into Vercel and keep the default Next.js settings.
 
 ## Account setup
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in
-`.env.local` and in the deployment environment. The configured project must have the
-`public.learning_setup` table before signing in. Apply the baseline migration
-in `supabase/migrations/` to fresh projects. For an existing hosted project,
-verify its table, unique `user_id`, grants, and row-level security policies
-against the baseline before rollout. If sign-in leads to “Koto couldn’t load”
-and the server reports `PGRST205`, check that the app points to the project
-where the table was created.
+Copy `.env.example` to `.env.local` and set the Supabase, Gemini, and DeepL
+credentials for Learn. Keep the Supabase secret key and provider API keys
+server-side. Set `KOTO_SITE_URL` to the app origin.
 
-Enable email and password authentication, new-user signups, and email
-confirmation in Supabase. The local Supabase stack uses the
-[code-only confirmation template](supabase/templates/confirmation.html).
-For hosted Supabase, open **Authentication → Email Templates → Confirm signup**,
-set the subject to **Your Koto verification code**, and replace the message body
-with the template file. Save the template, then select **Resend code** in Koto
-to receive a new email.
-Configure a custom SMTP sender and check the project's resend limits. Test
-new-user registration, email confirmation, and returning password sign-in
-before production rollout. Accounts created through the former email-code
-flow need a password set through Supabase account recovery before signing in.
+Run Supabase CLI commands from `app/`, where the project configuration and
+migrations live. Apply the learning and vocabulary migrations to the Supabase
+project before testing Learn. Enable email and password authentication, new-user
+signups, and email confirmation. For hosted Supabase, allow the app's
+`/auth/confirm` redirect and use the [confirmation template](app/supabase/templates/confirmation.html).
+Verify registration, email confirmation, and returning sign-in before rollout.
 
 ### Learner profile
 
@@ -59,14 +51,14 @@ a storage failure.
 
 Run `node --test tests/profile.test.mjs` for the profile schema checks.
 Verify a hosted project's isolation with two test accounts before rollout.
-The app saves vocabulary and review history in the browser, scoped to the
+The app saves vocabulary and review history in Supabase, scoped to the
 signed-in account.
 
 ### Speaking practice
 
-Apply the [speaking-session migration](supabase/migrations/20261205010000_production_practice_sessions.sql)
+Apply the [speaking-session migration](app/supabase/migrations/20261205010000_production_practice_sessions.sql)
 to the Supabase project named by `NEXT_PUBLIC_SUPABASE_URL`. On a fresh project,
-apply the `learning_setup` migration first. `supabase start` runs a separate
+apply the live learning migration first. `supabase start` runs a separate
 local database. To use it, set the local API URL and publishable key from
 `supabase status` in `.env.local` and restart Koto. Local sign-in and onboarding
 use the local database.
@@ -101,10 +93,9 @@ and provider conversation ID when available.
 
 ### Writing practice
 
-Apply `supabase/migrations/20261205020000_writing_practice_results.sql` after
+Apply `app/supabase/migrations/20261205020000_writing_practice_results.sql` after
 the learning setup migration. Set `GEMINI_API_KEY` in the server environment
 and restart the app. Writing results are stored in `writing_practice_results`,
-a separate production table to avoid changing the partner-owned quiz schema.
-The shared learner context uses database vocabulary when available and the
-existing browser glossary otherwise. Open `/writing` to generate an exercise
+which is separate from the vocabulary quiz tables. Writing and speaking use
+the learner’s saved vocabulary from Supabase. Open `/writing` to generate an exercise
 and submit a response.

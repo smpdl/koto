@@ -13,7 +13,15 @@ function savedSetup(row: { setup: unknown } | null) {
 }
 
 export async function readLearnerProfile(db: Database, id: string) {
-  const { data, error } = await db.from('learning_setup').select('setup').eq('user_id', id).maybeSingle();
+  const query = () => db.from('learning_setup').select('setup').eq('user_id', id)
+    .abortSignal(AbortSignal.timeout(10_000)).maybeSingle();
+  let result = await query();
+  // The client already retries network errors and HTTP 503 responses.
+  if (result.error && [500, 502, 504].includes(result.status)) {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    result = await query();
+  }
+  const { data, error } = result;
   if (error) {
     const message = error.code === 'PGRST205'
       ? 'The learning_setup table is missing in the configured Supabase project.'

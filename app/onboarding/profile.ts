@@ -24,3 +24,10 @@ export type OnboardingInput = z.infer<typeof onboardingInputSchema>;
 export function isOnboardingInput(value: unknown): value is OnboardingInput {
   return onboardingInputSchema.safeParse(value).success;
 }
+
+export const defaultPreferences: Preferences = {
+  showFurigana: true,
+  showGrammar: true,
+  showVocabulary: true,
+  showNaturalExpressions: true,
+};

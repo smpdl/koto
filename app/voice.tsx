@@ -4,7 +4,6 @@ import { Conversation, type Callbacks, type Mode } from '@elevenlabs/client';
 import { Mic, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { speakingAuthorizationSchema, speakingTopics, type SpeakingMode, type SpeakingTopic } from './practice/speaking';
-import { useLearner } from './workspace';
 
 type Attempt = {
   request: AbortController;
@@ -26,7 +25,6 @@ function saveSession(sessionId: string) {
 }
 
 export function Speaking() {
-  const [learner] = useLearner();
   const [topic, setTopic] = useState<SpeakingTopic>('restaurant');
   const [mode, setMode] = useState<SpeakingMode>('voice');
   const [voiceActivity, setVoiceActivity] = useState<Mode>('listening');
@@ -95,7 +93,7 @@ export function Speaking() {
       const response = await fetch('/api/speaking/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic, mode: nextMode, savedTerms: learner.saved }),
+        body: JSON.stringify({ topic, mode: nextMode }),
         signal: attempt.request.signal,
       });
       if (current.current !== attempt) return;
@@ -152,7 +150,7 @@ export function Speaking() {
   const busy = status === 'Preparing' || status === 'Connecting' || status === 'Saving';
 
   return <>
-    <h1 className="sr-only">Speaking</h1>
+    <h1 className="page-title">Speaking</h1>
     <section className="card section-card speaking">
       <h2>Japanese conversation</h2>
       <label htmlFor="topic">Conversation topic</label>

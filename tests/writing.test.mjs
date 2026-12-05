@@ -18,7 +18,7 @@ function setup(saveError = null) {
   globalThis.writingIdentity = { id: 'learner' };
   globalThis.savedResult = null;
   globalThis.writingDb = { from(table) { return {
-    select() { return this; }, eq() { return this; }, order() { return this; },
+    select() { return this; }, eq() { return this; }, abortSignal() { return this; }, order() { return this; },
     limit() { return { data: [], error: null }; },
     maybeSingle() { return { data: { setup: { proficiency: 'novice', preferences: { showFurigana: true, showGrammar: false, showVocabulary: true, showNaturalExpressions: true } } } }; },
     insert(row) { assert.equal(table, 'writing_practice_results'); globalThis.savedResult = row; return { error: saveError }; },

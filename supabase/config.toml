@@ -1,9 +1,0 @@
-project_id = "koto"
-
-[auth.email]
-enable_confirmations = true
-otp_length = 6
-
-[auth.email.template.confirmation]
-subject = "Your Koto verification code"
-content_path = "./supabase/templates/confirmation.html"

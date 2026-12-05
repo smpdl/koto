@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
-import { destination } from './destination';
+import { destination, onboardingDestination } from './destination';
 import { readLearnerProfile } from './learner-profile';
 
 export async function client() {
@@ -25,6 +25,8 @@ export async function verifiedIdentity(db: Awaited<ReturnType<typeof client>>) {
   return claims?.sub ? { id: claims.sub, email: claims.email || null } : null;
 }
 
+export { readLearnerProfile as readLearningSetup };
+
 export const account = cache(async () => {
   const db = await client();
   const identity = await verifiedIdentity(db);
@@ -37,6 +39,6 @@ export async function requireAccount(next: string, completed = false) {
   next = destination(next);
   const user = await account();
   if (!user) redirect('/login?next=' + encodeURIComponent(next));
-  if (completed && !user.setup) redirect('/onboarding?next=' + encodeURIComponent(next));
+  if (completed && !user.setup) redirect(onboardingDestination(next));
   return user;
 }

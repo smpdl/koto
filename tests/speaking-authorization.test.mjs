@@ -26,7 +26,7 @@ function mockDatabase({ vocabulary = [], vocabularyError, sessionError } = {}) {
     from(table) {
       return {
         select() { return this; },
-        eq() { return this; },
+        eq() { return this; }, abortSignal() { return this; },
         order() { return this; },
         limit() { return { data: vocabularyError ? null : vocabulary, error: vocabularyError }; },
         maybeSingle() {
