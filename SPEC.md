@@ -73,6 +73,7 @@ Every learning interaction should contribute to a more personalized future learn
 - Translator API: DeepL
 - Voice interaction: ElevenLabs
 - Database: Supabase
+- Schema Validation: Zod
 - LLM provider: Gemini
 
 ## Non-Goals for the Hackathon
