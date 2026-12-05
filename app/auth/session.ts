@@ -2,8 +2,8 @@ import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
-import { isOnboardingInput, type OnboardingInput } from '../onboarding/profile';
 import { destination } from './destination';
+import { readLearnerProfile } from './learner-profile';
 
 export async function client() {
   const store = await cookies();
@@ -19,20 +19,18 @@ export async function client() {
   });
 }
 
+export async function verifiedIdentity(db: Awaited<ReturnType<typeof client>>) {
+  const { data } = await db.auth.getClaims();
+  const claims = data?.claims;
+  return claims?.sub ? { id: claims.sub, email: claims.email || null } : null;
+}
+
 export const account = cache(async () => {
   const db = await client();
-  const { data } = await db.auth.getClaims();
-  const id = data?.claims?.sub;
-  if (!id) return null;
-  const { data: row, error } = await db.from('learning_setup').select('setup').eq('user_id', id).maybeSingle();
-  if (error) {
-    const message = error.code === 'PGRST205'
-      ? 'The learning_setup table is missing in the configured Supabase project.'
-      : 'Could not read learning setup';
-    throw new Error(message, { cause: error });
-  }
-  if (row && !isOnboardingInput(row.setup)) throw new Error('Invalid saved learning setup');
-  return { id, setup: (row?.setup ?? null) as OnboardingInput | null };
+  const identity = await verifiedIdentity(db);
+  if (!identity) return null;
+  const setup = await readLearnerProfile(db, identity.id);
+  return { ...identity, setup };
 });
 
 export async function requireAccount(next: string, completed = false) {

@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { preferenceKeys, proficiencyLevels, type OnboardingInput, type Preferences, type Proficiency } from './profile';
+import { practiceLevel } from '../data';
+import { isOnboardingInput, preferenceKeys, proficiencyLevels, type OnboardingInput, type Preferences, type Proficiency } from './profile';
 import { ResponsePreview } from './response-preview';
 
 const levels: Record<Proficiency, [string, string]> = {
@@ -56,18 +57,23 @@ export function Onboarding({ next, initial, onSaved }: {
     setStatus('');
     const setup = { proficiency: level === 'unsure' ? 'novice' as const : level, preferences: options };
     try {
-      const response = await fetch('/api/onboarding', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(setup),
+      const response = await fetch(initial ? '/api/profile' : '/api/onboarding', {
+        method: initial ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(setup),
       });
       if (response.status === 401) {
         setError('Your session expired. Sign in again to save your setup.');
         return;
       }
-      if (!response.ok || !(await response.json()).saved) throw new Error('Save failed');
+      if (!response.ok) throw new Error('Save failed');
+      const result = await response.json();
       if (initial) {
-        onSaved?.(setup);
+        if (!isOnboardingInput(result.profile)) throw new Error('Invalid saved setup');
+        onSaved?.(result.profile);
         setStatus('Learning setup saved.');
       } else {
+        if (!result.saved) throw new Error('Save failed');
         window.location.replace(next ?? '/');
       }
     } catch {
@@ -91,11 +97,11 @@ export function Onboarding({ next, initial, onSaved }: {
     {initial ? <h2 id="learning-setup">Learning setup</h2> : <h1 tabIndex={-1} ref={heading}>{step === 1 ? 'Choose your Japanese level' : 'Choose your explanation preferences'}</h1>}
     <form className="entry-form" onSubmit={submit}>
       {(initial || step === 1) && <fieldset disabled={saving}>
-        <legend className={initial ? undefined : 'sr-only'}>Japanese level</legend>
+        <legend className={initial ? undefined : 'sr-only'}>{initial ? 'Japanese level and JLPT practice difficulty' : 'Japanese level'}</legend>
         <div className="setup-choices">
           {proficiencyLevels.map(value => <label key={value} className="setup-choice">
             <input type="radio" name="proficiency" checked={level === value} onChange={() => setLevel(value)} />
-            <span>{levels[value][0]}{!initial && <small>{levels[value][1]}</small>}</span>
+            <span>{levels[value][0]}<small>{initial ? practiceLevel(value) : levels[value][1]}</small></span>
           </label>)}
           {!initial && <label className="setup-choice">
             <input type="radio" name="proficiency" checked={level === 'unsure'} onChange={() => setLevel('unsure')} />

@@ -6,9 +6,9 @@ import { usePathname } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import { BookOpen, Library, Menu, Mic, PanelLeftClose, Pencil, Settings, UserRound, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { defaultLearner, learnerStorageKey, levels, readLearner, type Learner } from './data';
+import { defaultLearner, learnerStorageKey, practiceLevel, readLearner, type Learner } from './data';
 
-import { proficiencyLevels, type OnboardingInput } from './onboarding/profile';
+import type { OnboardingInput } from './onboarding/profile';
 
 const LearnerContext = createContext<[Learner, Dispatch<SetStateAction<Learner>>]>([defaultLearner, () => {}]);
 export const useLearner = () => useContext(LearnerContext);
@@ -54,7 +54,7 @@ export function Workspace({ children, accountId, setup }: {
 
   const pathname = usePathname();
   const [learner, setLearner] = useState(defaultLearner);
-  const activeLearner = { ...learner, onboarding: setup, level: levels[proficiencyLevels.indexOf(setup.proficiency)] };
+  const activeLearner = { ...learner, onboarding: setup, level: practiceLevel(setup.proficiency) };
   const state: [Learner, Dispatch<SetStateAction<Learner>>] = [activeLearner, setLearner];
   const [ready, setReady] = useState(false);
   const [collapsed, setCollapsed] = useState(false);

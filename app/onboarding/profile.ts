@@ -1,35 +1,26 @@
+import { z } from 'zod';
+
 export const proficiencyLevels = [
   'novice', 'beginner', 'intermediate', 'upper_intermediate', 'advanced',
 ] as const;
 
-export const preferenceKeys = [
-  'showFurigana', 'showGrammar', 'showVocabulary', 'showNaturalExpressions',
-] as const;
+const preferencesSchema = z.strictObject({
+  showFurigana: z.boolean(),
+  showGrammar: z.boolean(),
+  showVocabulary: z.boolean(),
+  showNaturalExpressions: z.boolean(),
+});
+
+export const preferenceKeys = preferencesSchema.keyof().options;
+export const onboardingInputSchema = z.strictObject({
+  proficiency: z.enum(proficiencyLevels),
+  preferences: preferencesSchema,
+});
 
 export type Proficiency = (typeof proficiencyLevels)[number];
-export type Preference = (typeof preferenceKeys)[number];
-export type Preferences = Record<Preference, boolean>;
-
-export type OnboardingInput = {
-  proficiency: Proficiency;
-  preferences: Preferences;
-};
-
-export type IncompleteProfile = {
-  proficiency?: Proficiency | null;
-  preferences?: Partial<Preferences>;
-};
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+export type Preferences = z.infer<typeof preferencesSchema>;
+export type OnboardingInput = z.infer<typeof onboardingInputSchema>;
 
 export function isOnboardingInput(value: unknown): value is OnboardingInput {
-  if (!isRecord(value) || Object.keys(value).length !== 2) return false;
-
-  const { proficiency, preferences } = value;
-  return proficiencyLevels.some((level) => level === proficiency)
-    && isRecord(preferences)
-    && Object.keys(preferences).length === preferenceKeys.length
-    && preferenceKeys.every((key) => typeof preferences[key] === 'boolean');
+  return onboardingInputSchema.safeParse(value).success;
 }

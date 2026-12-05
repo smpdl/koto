@@ -1,8 +1,12 @@
-import { isOnboardingInput, type OnboardingInput } from './onboarding/profile';
+import { isOnboardingInput, proficiencyLevels, type OnboardingInput, type Proficiency } from './onboarding/profile';
 
 export const learnerStorageKey = 'koto.learner.v1';
 export const levels = ['N5', 'N4', 'N3', 'N2', 'N1'] as const;
 export type Level = typeof levels[number];
+
+export function practiceLevel(proficiency: Proficiency): Level {
+  return levels[proficiencyLevels.indexOf(proficiency)];
+}
 
 export const glossary = [
   { term: '図書館', reading: 'としょかん', meaning: 'library', kanji: '図 diagram · 書 writing · 館 building', level: 'N5' },
