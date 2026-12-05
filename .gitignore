@@ -35,6 +35,8 @@ yarn-error.log*
 /.aws/
 /.agents/
 /.codex/
+/supabase/.branches/
+/supabase/.temp/
 
 # vercel
 .vercel

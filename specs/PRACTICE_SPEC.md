@@ -304,6 +304,12 @@ Writing feedback and speaking session metadata may use validated, modality-speci
 
 Do not modify shared database contracts without coordinating with the other developer.
 
+M3 stores conversation metadata in `production_practice_sessions`, keyed to the
+existing `learning_setup` profile. The proposed `practice_sessions` and
+`practice_attempts` tables define the vocabulary quiz contract. The learner
+context service reads the proposed `user_vocabulary` and `vocabulary` tables
+when available and accepts the app's existing browser-saved glossary terms.
+
 ## 9. Shared Learner Context Service
 
 Implement or reuse a shared service responsible for constructing the context passed to AI providers.
@@ -357,12 +363,12 @@ Vocabulary mastery updates must follow the shared assessment rules. Merely encou
 
 ### M3 — Speaking Practice
 
-- [ ] Implement topic selection.
-- [ ] Implement ElevenLabs session authorization.
-- [ ] Implement microphone and conversation controls.
-- [ ] Integrate learner context.
-- [ ] Implement connection and failure states.
-- [ ] Persist speaking session metadata.
+- [x] Implement topic selection.
+- [x] Implement ElevenLabs session authorization.
+- [x] Implement microphone and conversation controls.
+- [x] Integrate learner context.
+- [x] Implement connection and failure states.
+- [x] Persist speaking session metadata.
 - [ ] Verify end-to-end voice interaction.
 
 ### M4 — Integration and Verification
