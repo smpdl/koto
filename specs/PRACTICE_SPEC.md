@@ -369,7 +369,7 @@ Vocabulary mastery updates must follow the shared assessment rules. Merely encou
 - [x] Integrate learner context.
 - [x] Implement connection and failure states.
 - [x] Persist speaking session metadata.
-- [ ] Verify end-to-end voice interaction.
+- [x] Verify end-to-end voice interaction.
 
 ### M4 — Integration and Verification
 

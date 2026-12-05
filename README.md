@@ -98,3 +98,13 @@ Verify that the tutor responds in Japanese, end the conversation, and check the
 session's `completed_at` in Supabase. To test the fallback, deny microphone
 access and choose **Type instead**. Sessions store the topic, mode, timestamps,
 and provider conversation ID when available.
+
+### Writing practice
+
+Apply `supabase/migrations/20261205020000_writing_practice_results.sql` after
+the learning setup migration. Set `GEMINI_API_KEY` in the server environment
+and restart the app. Writing results are stored in `writing_practice_results`,
+a separate production table to avoid changing the partner-owned quiz schema.
+The shared learner context uses database vocabulary when available and the
+existing browser glossary otherwise. Open `/writing` to generate an exercise
+and submit a response.
