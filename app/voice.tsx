@@ -2,13 +2,16 @@
 
 import { Mic, Square } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { glossary, levels } from './data';
+import { levels } from './data';
+import { glossary } from './learning-content';
 import { useLearner } from './workspace';
 
 const topics = {
   'At the library': ['今日は何をしますか。', '図書館でどんな本を読みたいですか。'],
   'A walk in the park': ['どこへ行きたいですか。', '散歩するとき、どんな景色が好きですか。'],
 };
+const recordingLimitMs = 120_000;
+
 type Topic = keyof typeof topics;
 type Turn = { speaker: 'You' | 'Tutor'; text: string; japanese?: boolean };
 
@@ -23,6 +26,7 @@ export function Speaking() {
   const clipRef = useRef('');
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
+  const recordingTimer = useRef<number>(undefined);
   const active = useRef(false);
   const busy = state === 'Requesting microphone' || state === 'Listening' || state === 'Processing';
   const matching = glossary.find(word => learner.saved.includes(word.term) && topics[topic].some(prompt => prompt.includes(word.term)));
@@ -32,6 +36,7 @@ export function Speaking() {
     active.current = true;
     return () => {
       active.current = false;
+      window.clearTimeout(recordingTimer.current);
       if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop();
       stream.current?.getTracks().forEach(track => track.stop());
       if (clipRef.current) URL.revokeObjectURL(clipRef.current);
@@ -49,6 +54,13 @@ export function Speaking() {
     setClip(url);
   }
 
+  function stopRecording() {
+    window.clearTimeout(recordingTimer.current);
+    if (recorder.current?.state !== 'recording') return;
+    setState('Processing');
+    recorder.current.stop();
+  }
+
   async function record() {
     setError('');
     setState('Requesting microphone');
@@ -62,11 +74,13 @@ export function Speaking() {
       const chunks: Blob[] = [];
       capture.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
       capture.onerror = () => {
+        window.clearTimeout(recordingTimer.current);
         capture.onstop = null;
         media.getTracks().forEach(track => track.stop());
         if (active.current) { setError('Recording failed. Try again or type a reply.'); setState('Error'); }
       };
       capture.onstop = () => {
+        window.clearTimeout(recordingTimer.current);
         media.getTracks().forEach(track => track.stop());
         if (!active.current) return;
         if (!chunks.length) {
@@ -79,6 +93,7 @@ export function Speaking() {
         setState('Ready');
       };
       capture.start();
+      recordingTimer.current = window.setTimeout(stopRecording, recordingLimitMs);
       setState('Listening');
     } catch {
       stream.current?.getTracks().forEach(track => track.stop());
@@ -94,7 +109,7 @@ export function Speaking() {
   }
 
   return <>
-    <h1 className="sr-only">Speaking</h1>
+    <h1 className="page-title">Speaking</h1>
     <section className="card section-card speaking">
       <label htmlFor="topic">Conversation topic</label>
       <select id="topic" value={topic} disabled={busy} onChange={event => {
@@ -106,12 +121,12 @@ export function Speaking() {
         <p><strong>Tutor</strong><span lang="ja">{starter}</span></p>
         {turns.map((turn, i) => <p key={i}><strong>{turn.speaker}</strong><span lang={turn.japanese ? 'ja' : 'en'}>{turn.text}</span></p>)}
       </div>
-      <p className="muted">Record a reply to hear it back. Audio stays in this tab, and tutor replies follow a script.</p>
+      <p className="muted">Record up to two minutes to hear your reply. Audio stays in this tab, and tutor replies follow a script.</p>
       <p role="status">Microphone: {state}</p>
       {error && <p role="alert" className="feedback">{error}</p>}
-      {state === 'Listening' ? <button className="primary" onClick={() => { setState('Processing'); recorder.current?.stop(); }}><Square size={16} /> Stop recording</button> :
+      {state === 'Listening' ? <button className="primary" onClick={stopRecording}><Square size={16} /> Stop recording</button> :
         <button className="primary" disabled={busy} onClick={record}><Mic size={18} /> Record reply</button>}
-      {clip && <div className="actions clip"><audio controls src={clip} aria-label="Latest recording" /><button className="secondary" onClick={() => replaceClip()}>Discard recording</button></div>}
+      {clip && <div className="actions clip"><audio controls src={clip} aria-label="Latest recording" /><button className="secondary" onClick={() => replaceClip()}>Remove playback</button></div>}
       <form className="type-reply" onSubmit={send}><label htmlFor="typed">Type a reply</label><div className="composer-row"><input id="typed" value={input} onChange={event => setInput(event.target.value)} /><button className="secondary" disabled={busy || !input.trim()}>Send</button></div></form>
     </section>
   </>;

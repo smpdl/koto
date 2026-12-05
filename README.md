@@ -22,16 +22,21 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in
 is pointed at the project where the table was created.
 
 Enable email and password authentication, new-user signups, and email
-confirmation in Supabase. The local Supabase stack uses the
-[code-only confirmation template](supabase/templates/confirmation.html).
-For hosted Supabase, open **Authentication → Email Templates → Confirm signup**,
-set the subject to **Your Koto verification code**, and replace the message body
-with the template file. Save the template, then select **Resend code** in Koto
-to receive a new email.
-Configure a custom SMTP sender and check the project's resend limits. Test
-new-user registration, email confirmation, and returning password sign-in
-before production rollout. Accounts created through the former email-code
-flow need a password set through Supabase account recovery before signing in.
+confirmation in Supabase. The local stack uses the
+[link confirmation template](supabase/templates/confirmation.html).
+
+For hosted Supabase, set `KOTO_SITE_URL` to the deployed app's origin. In
+**Authentication → URL Configuration**, set the Site URL and allow the
+app's `/auth/confirm?next=*` redirect on that origin. In **Email Templates →
+Confirm signup**, set the subject to **Confirm your email for Koto** and
+use the checked-in template. Deploy the confirmation route alongside the
+template change. Supabase's default confirmation template uses a different
+flow and will not reach Koto's confirmation screen.
+
+Configure an SMTP sender and verify delivery, resend, expired links, and
+password sign-in using a fresh signup. With the local Supabase stack, open
+the confirmation email in Mailpit. Accounts created through the former
+passwordless flow may need a password set through Supabase account recovery.
 
 Learning setup follows the account. Saved vocabulary and review history stay
 in the current browser, scoped to the signed-in account.

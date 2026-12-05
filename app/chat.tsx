@@ -1,9 +1,10 @@
 'use client';
 
+import './learn.css';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowUp, BookOpen, Bookmark, Check, Languages, List, Type, X } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { glossary, samples, type Word } from './data';
+import { ArrowUp, BookOpen, Bookmark, Check, FileText, Languages, List, MessageCircle, Plus, Type, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { glossary, samples, type Word } from './learning-content';
 import { useLearner } from './workspace';
 
 const terms = new Map(glossary.map(word => [word.term, word]));
@@ -35,12 +36,16 @@ function StudyNotes({ sample }: { sample: typeof samples[number] }) {
 
 export function Chat() {
   const [learner, update] = useLearner();
+  const [mode, setMode] = useState<'passage' | 'question'>('passage');
   const [input, setInput] = useState('');
+  const [fileError, setFileError] = useState('');
+  const [readingFile, setReadingFile] = useState(false);
   const [passage, setPassage] = useState('');
   const [question, setQuestion] = useState('');
   const [selected, setSelected] = useState<Word>();
   const trigger = useRef<HTMLButtonElement>(null);
   const sendButton = useRef<HTMLButtonElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
   const parts = passage.split(segmentation);
   const words = [...new Set(parts)].flatMap(part => {
@@ -59,16 +64,48 @@ export function Chat() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (readingFile) return;
     const text = input.trim();
     if (!text) return;
-    if (/[぀-ヿ㐀-鿿]/u.test(text)) {
+    if (mode === 'passage') {
       setSelected(undefined);
       setPassage(text);
+      setMode('question');
       setQuestion('');
     } else {
       setQuestion(text);
     }
     setInput('');
+    setFileError('');
+  }
+
+  async function importText(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    setFileError('');
+    if (!/\.txt$/i.test(file.name)) {
+      setFileError('Choose a plain-text (.txt) file.');
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      setFileError('Choose a text file no larger than 1 MB.');
+      return;
+    }
+    setReadingFile(true);
+    try {
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+      if (!text.trim() || text.includes('\0')) {
+        setFileError('Choose a plain-text file that contains readable text.');
+        return;
+      }
+      setInput(text);
+      setMode('passage');
+    } catch {
+      setFileError('Couldn’t read that file. Save it as UTF-8 plain text and try again.');
+    } finally {
+      setReadingFile(false);
+    }
   }
 
   function handleComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -80,7 +117,7 @@ export function Chat() {
   }
 
   return <>
-    <h1 className="sr-only">Learn</h1>
+    <h1 className="page-title">Learn</h1>
     <Dialog.Root modal={isMobile} open={Boolean(selected)} onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <div className="chat-grid" data-has-passage={Boolean(passage)}>
         <section className="card chat-card" aria-label="Learning chat">
@@ -89,7 +126,7 @@ export function Chat() {
               <div className="feature-icon"><BookOpen size={26} /></div>
               <h2>What are you reading?</h2>
               <p>Paste Japanese text, or start with an example and select a word to explore it.</p>
-              <div className="sample-list">{samples.map(item => <button key={item.title} className="secondary" onClick={() => { setPassage(item.text); setQuestion(''); }}>{item.title}</button>)}</div>
+              <div className="sample-list">{samples.map(item => <button key={item.title} className="secondary" onClick={() => { setPassage(item.text); setMode('question'); setQuestion(''); }}>{item.title}</button>)}</div>
             </div>}
             {passage && <div className="analysis">
               <h2>{sample?.title ?? 'Your passage'}</h2>
@@ -104,15 +141,31 @@ export function Chat() {
             {question && <div className="feedback" role="status"><strong>{question}</strong><p>{sample && /translat|mean/i.test(question) ? sample.translation : sample && /gramma|particle/i.test(question) ? sample.grammar : 'The demo can explain the translation and grammar of its sample passages. Try asking about one of those.'}</p></div>}
           </div>
           <form className="composer" onSubmit={submit}>
-            <label className="sr-only" htmlFor="chat-input">Your Japanese text or question</label>
+            <label className="sr-only" htmlFor="chat-input">{mode === 'passage' ? 'Japanese passage' : 'Question about this passage'}</label>
             <div className="composer-surface">
-              <textarea id="chat-input" value={input} onChange={event => setInput(event.target.value)}
-                onKeyDown={handleComposerKey} rows={2} placeholder="Paste Japanese text or ask a question…" />
+              <textarea id="chat-input" aria-describedby="learn-demo" value={input} readOnly={readingFile} onChange={event => setInput(event.target.value)}
+                onKeyDown={handleComposerKey} rows={2} placeholder={mode === 'passage' ? 'Paste Japanese text…' : 'Ask a question…'} />
               <div className="composer-toolbar">
+                <input ref={fileInput} type="file" accept=".txt,text/plain" hidden onChange={importText} />
+                <button type="button" className="secondary icon-button" aria-label="Load text from device"
+                  title="Load a text file" disabled={readingFile} onClick={() => fileInput.current?.click()}>
+                  <Plus aria-hidden="true" />
+                </button>
+                <div className="composer-modes" role="group" aria-label="Composer mode">
+                  <button type="button" aria-label="Load passage" aria-pressed={mode === 'passage'} onClick={() => setMode('passage')}>
+                    <FileText size={16} aria-hidden="true" /> Load
+                  </button>
+                  {passage && <button type="button" aria-label="Ask about this passage" aria-pressed={mode === 'question'} onClick={() => setMode('question')}>
+                    <MessageCircle size={16} aria-hidden="true" /> Ask
+                  </button>}
+                </div>
                 <span className="composer-hint">Shift + Enter for a new line</span>
-                <button ref={sendButton} type="submit" aria-label="Send" className="primary icon-button" disabled={!input.trim()}><ArrowUp aria-hidden="true" /></button>
+                <button ref={sendButton} type="submit" aria-label="Send" className="primary icon-button" disabled={readingFile || !input.trim()}><ArrowUp aria-hidden="true" /></button>
               </div>
             </div>
+            {readingFile && <p role="status" className="muted">Reading text file…</p>}
+            {fileError && <p role="alert" className="entry-error">{fileError}</p>}
+            <p className="muted composer-note" id="learn-demo">Lookups use the demo glossary. Translation and grammar questions work with sample passages.</p>
           </form>
         </section>
         <aside className="words-rail" aria-label="Words in this passage" inert={!passage}>

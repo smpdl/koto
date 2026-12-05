@@ -1,3 +1,4 @@
+import './access.css';
 import Image from 'next/image';
 import { BookOpen, Library, Mic } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -5,6 +6,7 @@ import type { ReactNode } from 'react';
 export function AccessShell({ children }: { children: ReactNode }) {
   return <main className="access-page">
     <div className="access-shell">
+      <section className="entry-card access-form">{children}</section>
       <section className="access-intro" aria-labelledby="access-intro-title">
         <header className="brand">
           <Image src="/koto-nobg.png" alt="" width={56} height={56} />
@@ -20,7 +22,6 @@ export function AccessShell({ children }: { children: ReactNode }) {
           </ul>
         </div>
       </section>
-      <section className="entry-card access-form">{children}</section>
     </div>
   </main>;
 }

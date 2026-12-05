@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { isOnboardingInput, type OnboardingInput } from '../onboarding/profile';
-import { destination } from './destination';
+import { destination, onboardingDestination } from './destination';
 
 export async function client() {
   const store = await cookies();
@@ -19,12 +19,16 @@ export async function client() {
   });
 }
 
-export const account = cache(async () => {
-  const db = await client();
-  const { data } = await db.auth.getClaims();
-  const id = data?.claims?.sub;
-  if (!id) return null;
-  const { data: row, error } = await db.from('learning_setup').select('setup').eq('user_id', id).maybeSingle();
+export async function readLearningSetup(db: Awaited<ReturnType<typeof client>>, id: string) {
+  const query = () => db.from('learning_setup').select('setup').eq('user_id', id)
+    .abortSignal(AbortSignal.timeout(10_000)).maybeSingle();
+  let result = await query();
+  // The client already retries network errors and HTTP 503 responses.
+  if (result.error && [500, 502, 504].includes(result.status)) {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    result = await query();
+  }
+  const { data: row, error } = result;
   if (error) {
     const message = error.code === 'PGRST205'
       ? 'The learning_setup table is missing in the configured Supabase project.'
@@ -32,13 +36,21 @@ export const account = cache(async () => {
     throw new Error(message, { cause: error });
   }
   if (row && !isOnboardingInput(row.setup)) throw new Error('Invalid saved learning setup');
-  return { id, setup: (row?.setup ?? null) as OnboardingInput | null };
+  return (row?.setup ?? null) as OnboardingInput | null;
+}
+
+export const account = cache(async () => {
+  const db = await client();
+  const { data } = await db.auth.getClaims();
+  const id = data?.claims?.sub;
+  if (!id) return null;
+  return { id, setup: await readLearningSetup(db, id) };
 });
 
 export async function requireAccount(next: string, completed = false) {
   next = destination(next);
   const user = await account();
   if (!user) redirect('/login?next=' + encodeURIComponent(next));
-  if (completed && !user.setup) redirect('/onboarding?next=' + encodeURIComponent(next));
+  if (completed && !user.setup) redirect(onboardingDestination(next));
   return user;
 }

@@ -15,9 +15,11 @@ export type OnboardingInput = {
   preferences: Preferences;
 };
 
-export type IncompleteProfile = {
-  proficiency?: Proficiency | null;
-  preferences?: Partial<Preferences>;
+export const defaultPreferences: Preferences = {
+  showFurigana: true,
+  showGrammar: true,
+  showVocabulary: true,
+  showNaturalExpressions: true,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
