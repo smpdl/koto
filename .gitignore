@@ -46,7 +46,7 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
-
+.specs
 # docs / inspiration
 /koto-inspiration 
 .env*
