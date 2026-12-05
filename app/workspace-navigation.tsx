@@ -29,4 +29,3 @@ export function Brand() {
     <span className="brand-wordmark" aria-hidden="true">koto</span>
   </Link>;
 }
-

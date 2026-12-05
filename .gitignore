@@ -36,6 +36,8 @@ yarn-error.log*
 /.aws/
 /.agents/
 /.codex/
+/supabase/.branches/
+/supabase/.temp/
 
 # vercel
 .vercel
@@ -52,3 +54,5 @@ next-env.d.ts
 .specs
 # local design references
 /koto-inspiration/
+/app/supabase/.branches/
+/app/supabase/.temp/

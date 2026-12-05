@@ -9,9 +9,9 @@ import { useSaveSetup } from '../../onboarding/use-save-setup';
 import type { OnboardingInput } from '../../onboarding/profile';
 import { useInteractionSounds, useLearner } from '../../workspace';
 
-export default function Settings() {
+export default function Settings({ email }: { email: string | null }) {
   const { enabled, setEnabled } = useInteractionSounds();
-  const [learner] = useLearner();
+  const learner = useLearner();
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
@@ -38,6 +38,7 @@ export default function Settings() {
     </section>}
     <section className="card section-card">
       <h2>Account</h2>
+      <p>{email ?? 'Email unavailable'}</p>
       <button className="secondary" disabled={pending} onClick={() => void leave()}>{pending ? 'Signing out…' : 'Sign out'}</button>
       {error && <p role="alert">{error}</p>}
     </section>

@@ -10,7 +10,7 @@ import { Brand, Navigation } from './workspace-navigation';
 import { useWorkspaceAudio } from './workspace-audio';
 import type { OnboardingInput } from './onboarding/profile';
 
-const LearnerContext = createContext<[{ level: Level; onboarding?: OnboardingInput }]>([{ level: 'N5' }]);
+const LearnerContext = createContext<{ level: Level; onboarding?: OnboardingInput }>({ level: 'N5' });
 export const useLearner = () => useContext(LearnerContext);
 const SoundContext = createContext({ enabled: true, setEnabled: (_value: boolean) => {} });
 export const useInteractionSounds = () => useContext(SoundContext);
@@ -50,7 +50,7 @@ export function Workspace({ children, setup }: {
 
   const sound = useWorkspaceAudio(displayReady, enabled);
 
-  return <LearnerContext.Provider value={[{ onboarding: setup, level: proficiencyToLevel[setup.proficiency] }]}>
+  return <LearnerContext.Provider value={{ onboarding: setup, level: proficiencyToLevel[setup.proficiency] }}>
     <SoundContext.Provider value={{ enabled, setEnabled }}>
       <div className="workspace" data-collapsed={collapsed} onClickCapture={sound}>
         <a className="skip" href="#main">Skip to content</a>
