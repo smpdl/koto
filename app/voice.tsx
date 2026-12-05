@@ -3,7 +3,7 @@
 import { Mic, Square } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { levels } from './data';
-import { glossary } from './learning-content';
+import { learning, type SavedWord } from './learning-types';
 import { useLearner } from './workspace';
 
 const topics = {
@@ -17,6 +17,14 @@ type Turn = { speaker: 'You' | 'Tutor'; text: string; japanese?: boolean };
 
 export function Speaking() {
   const [learner] = useLearner();
+  const [saved, setSaved] = useState<SavedWord[]>([]);
+  useEffect(() => {
+    let mounted = true;
+    learning<{ saved: SavedWord[] }>('saved').then(result => {
+      if (mounted) setSaved(result.saved);
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, []);
   const [topic, setTopic] = useState<Topic>('At the library');
   const [state, setState] = useState('Ready');
   const [error, setError] = useState('');
@@ -29,7 +37,7 @@ export function Speaking() {
   const recordingTimer = useRef<number>(undefined);
   const active = useRef(false);
   const busy = state === 'Requesting microphone' || state === 'Listening' || state === 'Processing';
-  const matching = glossary.find(word => learner.saved.includes(word.term) && topics[topic].some(prompt => prompt.includes(word.term)));
+  const matching = saved.find(word => topics[topic].some(prompt => prompt.includes(word.term)));
   const starter = topics[topic][matching || levels.indexOf(learner.level) >= 2 ? 1 : 0];
 
   useEffect(() => {

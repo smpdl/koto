@@ -3,28 +3,23 @@
 import { usePathname } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
-import { createContext, useContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { defaultLearner, proficiencyToLevel, type Learner } from './data';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { proficiencyToLevel, type Level } from './data';
 
 import { Brand, Navigation } from './workspace-navigation';
 import { useWorkspaceAudio } from './workspace-audio';
-import { useLearnerStorage } from './learner-storage';
 import type { OnboardingInput } from './onboarding/profile';
 
-const LearnerContext = createContext<[Learner, Dispatch<SetStateAction<Learner>>]>([defaultLearner, () => {}]);
+const LearnerContext = createContext<[{ level: Level; onboarding?: OnboardingInput }]>([{ level: 'N5' }]);
 export const useLearner = () => useContext(LearnerContext);
 const SoundContext = createContext({ enabled: true, setEnabled: (_value: boolean) => {} });
 export const useInteractionSounds = () => useContext(SoundContext);
 
-export function Workspace({ children, accountId, setup }: {
+export function Workspace({ children, setup }: {
   children: ReactNode;
-  accountId: string;
   setup: OnboardingInput;
 }) {
   const pathname = usePathname();
-  const { learner, setLearner, ready, storageError } = useLearnerStorage(accountId);
-  const activeLearner = { ...learner, onboarding: setup, level: proficiencyToLevel[setup.proficiency] };
-  const state: [Learner, Dispatch<SetStateAction<Learner>>] = [activeLearner, setLearner];
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [enabled, setEnabled] = useState(true);
@@ -53,9 +48,9 @@ export function Workspace({ children, accountId, setup }: {
     } catch {}
   }, [collapsed, enabled, displayReady]);
 
-  const sound = useWorkspaceAudio(ready, enabled);
+  const sound = useWorkspaceAudio(displayReady, enabled);
 
-  return <LearnerContext.Provider value={state}>
+  return <LearnerContext.Provider value={[{ onboarding: setup, level: proficiencyToLevel[setup.proficiency] }]}>
     <SoundContext.Provider value={{ enabled, setEnabled }}>
       <div className="workspace" data-collapsed={collapsed} onClickCapture={sound}>
         <a className="skip" href="#main">Skip to content</a>
@@ -82,8 +77,7 @@ export function Workspace({ children, accountId, setup }: {
           <Brand />
         </header>
         <main id="main" className="main" tabIndex={-1}>
-          {storageError && <p className="feedback" role="status">This browser could not save your progress. Keep this tab open to retain it for now.</p>}
-          {ready ? children : <p role="status">Loading workspace…</p>}
+          {children}
         </main>
       </div>
     </SoundContext.Provider>

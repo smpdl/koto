@@ -30,7 +30,7 @@ button:disabled { opacity: .65; cursor: default; }
 .brand-wordmark { font-size: 27px; font-weight: 850; letter-spacing: -.04em; }
 .mobile-bar .brand-wordmark, [data-collapsed="true"] .sidebar .brand-wordmark { display: none; }
 .feature-icon { display: grid; place-items: center; background: var(--matcha); border-radius: 14px; }
-.sidebar { overflow-y: auto; }
+.sidebar { overflow-y: auto; scrollbar-width: none; }
 .workspace-nav { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 16px; }
 .nav-sections { display: grid; gap: 5px; }
 .nav-profile { margin-top: auto; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -122,3 +122,49 @@ textarea { resize: vertical; }
 .setup-choice input { flex: none; min-height: 0; width: 18px; height: 18px; accent-color: var(--forest); }
 .setup-choice small { display: block; font-size: .875rem; font-weight: 600; color: var(--muted); }
 .entry-error { color: #882c24; }
+
+.vocabulary-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.vocabulary-stats > div { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.vocabulary-stats dd { font-weight: 850; }
+.vocabulary-form { display: grid; max-width: 600px; }
+.vocabulary-form label + :is(input, textarea) { margin-top: 4px; }
+.vocabulary-form button { justify-self: start; }
+
+.vocabulary-stats svg { width: 20px; height: 20px; color: var(--forest); }
+.vocabulary-stats dd { font-size: 1.25rem; }
+.vocabulary-daily { background: #f2f6ed; }
+.vocabulary-search { display: flex; align-items: center; gap: 8px; max-width: 480px; }
+.vocabulary-search button { display: grid; place-items: center; width: 36px; height: 44px; flex-shrink: 0; }
+.vocabulary-results { height: clamp(220px, 45dvh, 480px); overflow-y: auto; overscroll-behavior-y: contain; overflow-wrap: anywhere; }
+.vocabulary-results p { padding-block: 10px; }
+
+.vocabulary-layout { display: grid; gap: 20px; align-items: start; }
+.vocabulary-dashboard, .vocabulary-review { min-width: 0; }
+.vocabulary-review-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+@media (min-width: 961px) {
+  .vocabulary-layout[data-review-open="true"] { grid-template-columns: minmax(0, 1.5fr) minmax(275px, 1fr); }
+  .vocabulary-review { position: sticky; top: 24px; max-height: calc(100dvh - 48px); overflow-y: auto; }
+}
+
+.vocabulary-saved-content { position: relative; }
+.vocabulary-saved-content .vocabulary-results { margin-top: 12px; }
+.vocabulary-practice-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f2f6ed;
+}
+.vocabulary-practice-overlay span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--forest);
+  font-weight: 800;
+}
+.vocabulary-practice-overlay svg { flex-shrink: 0; }
