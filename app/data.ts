@@ -1,3 +1,6 @@
+import { isOnboardingInput, type OnboardingInput } from './onboarding/profile';
+
+export const learnerStorageKey = 'koto.learner.v1';
 export const levels = ['N5', 'N4', 'N3', 'N2', 'N1'] as const;
 export type Level = typeof levels[number];
 
@@ -22,7 +25,7 @@ export const samples = [
 
 export type Answer = { term: string; correct: boolean };
 export type Session = { date: string; answers: Answer[] };
-export type Learner = { version: 1; level: Level; saved: string[]; history: Session[] };
+export type Learner = { version: 1; level: Level; saved: string[]; history: Session[]; onboarding?: OnboardingInput; legacyDecision?: 'imported' | 'declined' };
 export const defaultLearner: Learner = { version: 1, level: 'N5', saved: [], history: [] };
 
 export function readLearner(value: string | null): Learner {
@@ -34,7 +37,7 @@ export function readLearner(value: string | null): Learner {
           typeof session.date === 'string' && Number.isFinite(Date.parse(session.date)) &&
           Array.isArray(session.answers) && session.answers.every(answer => answer &&
             typeof answer.correct === 'boolean' && glossary.some(word => word.term === answer.term)))) return defaultLearner;
-    return { ...data, saved: [...new Set(data.saved)] };
+    return { ...data, saved: [...new Set(data.saved)], onboarding: isOnboardingInput(data.onboarding) ? data.onboarding : undefined };
   } catch {
     return defaultLearner;
   }

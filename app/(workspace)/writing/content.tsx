@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useLearner } from '../workspace';
-import type { Level } from '../data';
+import { useLearner } from '../../workspace';
+import type { Level } from '../../data';
 
 const prompts: Record<Level, { prompt: string; example: string }> = {
   N5: { prompt: 'Write two sentences about what you do in the morning.', example: '朝七時に起きます。それから、朝ごはんを食べます。' },

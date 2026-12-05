@@ -30,9 +30,11 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# local env files
-.env*.local
-.env
+# local environment and credentials
+.env*
+/.aws/
+/.agents/
+/.codex/
 
 # vercel
 .vercel
@@ -47,6 +49,5 @@ next-env.d.ts
 .turbo
 .swc
 .specs
-# docs / inspiration
-/koto-inspiration 
-.env*
+# local design references
+/koto-inspiration/

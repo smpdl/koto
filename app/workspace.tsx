@@ -1,13 +1,15 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import { BookOpen, Library, Menu, Mic, PanelLeftClose, Pencil, Settings, UserRound, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { defaultLearner, readLearner, type Learner } from './data';
+import { defaultLearner, learnerStorageKey, levels, readLearner, type Learner } from './data';
 
-const storageKey = 'koto.learner.v1';
+import { proficiencyLevels, type OnboardingInput } from './onboarding/profile';
+
 const LearnerContext = createContext<[Learner, Dispatch<SetStateAction<Learner>>]>([defaultLearner, () => {}]);
 export const useLearner = () => useContext(LearnerContext);
 const SoundContext = createContext({ enabled: true, setEnabled: (_value: boolean) => {} });
@@ -35,13 +37,25 @@ function Navigation({ pathname, onNavigate }: { pathname: string; onNavigate?: (
 }
 
 function Brand({ inert }: { inert?: boolean }) {
-  return <Link inert={inert} className="brand" href="/" aria-label="Koto home" data-sound="tick">Koto</Link>;
+  return <Link inert={inert} className="brand" href="/" aria-label="Koto home" data-sound="tick">
+    <Image src="/koto-nobg.png" alt="" width={56} height={56} />
+    <span className="brand-wordmark" aria-hidden="true">koto</span>
+  </Link>;
 }
 
-export function Workspace({ children }: { children: ReactNode }) {
+export function Workspace({ children, accountId, setup }: {
+  children: ReactNode;
+  accountId: string;
+  setup: OnboardingInput;
+}) {
+  const storageKey = `${learnerStorageKey}.${accountId}`;
+  const [legacy, setLegacy] = useState<Learner | null>(null);
+  const [importError, setImportError] = useState('');
+
   const pathname = usePathname();
-  const state = useState(defaultLearner);
-  const [learner, setLearner] = state;
+  const [learner, setLearner] = useState(defaultLearner);
+  const activeLearner = { ...learner, onboarding: setup, level: levels[proficiencyLevels.indexOf(setup.proficiency)] };
+  const state: [Learner, Dispatch<SetStateAction<Learner>>] = [activeLearner, setLearner];
   const [ready, setReady] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -84,18 +98,23 @@ export function Workspace({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      setLearner(readLearner(localStorage.getItem(storageKey)));
+      const stored = readLearner(localStorage.getItem(storageKey));
+      setLearner(stored);
+      if (stored.legacyDecision !== 'imported' && stored.legacyDecision !== 'declined') {
+        const previous = readLearner(localStorage.getItem(learnerStorageKey));
+        if (previous.saved.length || previous.history.length) setLegacy(previous);
+      }
       setCollapsed(localStorage.getItem('koto.sidebar.collapsed') === 'true');
       setEnabled(localStorage.getItem('koto.sounds.enabled') !== 'false');
     } catch {}
     setReady(true);
-  }, [setLearner]);
+  }, [storageKey]);
 
   useEffect(() => {
     if (ready) {
       try { localStorage.setItem(storageKey, JSON.stringify(learner)); } catch {}
     }
-  }, [learner, ready]);
+  }, [learner, ready, storageKey]);
 
   useEffect(() => {
     if (!ready) return;
@@ -104,6 +123,28 @@ export function Workspace({ children }: { children: ReactNode }) {
       localStorage.setItem('koto.sounds.enabled', String(enabled));
     } catch {}
   }, [collapsed, enabled, ready]);
+
+  function resolveImport(accept: boolean) {
+    if (!legacy) return;
+    try {
+      let updated: Learner = { ...learner, legacyDecision: accept ? 'imported' : 'declined' };
+      if (accept) {
+        const sessions = new Map([...legacy.history, ...learner.history].map(session =>
+          [JSON.stringify([session.date, session.answers.map(answer => [answer.term, answer.correct])]), session]));
+        updated = {
+          ...updated,
+          saved: [...new Set([...learner.saved, ...legacy.saved])],
+          history: [...sessions.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
+        };
+      }
+      localStorage.setItem(storageKey, JSON.stringify(updated));
+      setLearner(updated);
+      setLegacy(null);
+      setImportError('');
+    } catch {
+      setImportError('Could not update your saved progress. Please try again.');
+    }
+  }
 
   return <LearnerContext.Provider value={state}>
     <SoundContext.Provider value={{ enabled, setEnabled }}>
@@ -135,7 +176,18 @@ export function Workspace({ children }: { children: ReactNode }) {
           </Dialog.Root>
           <Brand />
         </header>
-        <main id="main" className="main">{children}</main>
+        <main id="main" className="main">
+          {legacy && <section className="card section-card legacy-import">
+            <h2>Bring over your progress?</h2>
+            <p>Import the vocabulary and practice history saved in this browser before you signed in.</p>
+            <div className="actions">
+              <button className="primary" onClick={() => resolveImport(true)}>Import progress</button>
+              <button className="secondary" onClick={() => resolveImport(false)}>Dismiss</button>
+            </div>
+            {importError && <p role="alert">{importError}</p>}
+          </section>}
+          {ready ? children : <p role="status">Loading workspace…</p>}
+        </main>
       </div>
     </SoundContext.Provider>
   </LearnerContext.Provider>;

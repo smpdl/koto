@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { glossary, levels, type Answer, type Word } from './data';
+import { glossary, type Answer, type Word } from './data';
 import { useLearner } from './workspace';
 
 export function Practice() {
@@ -52,16 +52,13 @@ export function Practice() {
 }
 
 export function Profile() {
-  const [learner, update] = useLearner();
+  const [learner] = useLearner();
   return <>
     <h1 className="sr-only">Profile</h1>
     <div className="profile-grid">
       <section className="card section-card"><h2>Learning preferences</h2>
-        <label htmlFor="level">JLPT level</label>
-        <select id="level" value={learner.level} onChange={event => {
-          const level = levels.find(item => item === event.target.value);
-          if (level) update(previous => ({ ...previous, level }));
-        }}>{levels.map(level => <option key={level}>{level}</option>)}</select>
+        <p>Practice level: {learner.level}</p>
+        <Link className="secondary" href="/settings#learning-setup">Edit learning setup</Link>
       </section>
       <section className="card section-card"><h2>Saved vocabulary</h2>
         {learner.saved.length ? <ul className="rows">{glossary.filter(word => learner.saved.includes(word.term)).map(word => {
