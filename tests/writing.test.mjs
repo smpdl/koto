@@ -14,12 +14,12 @@ hooks.deregister();
 process.env.GEMINI_API_KEY = 'test';
 const exercise = { prompt: 'Write about the library.', suggestedVocabulary: ['図書館'] };
 const feedback = { correctedSubmission: '図書館に行きます。', overallFeedback: 'Good.', grammarCorrections: [], naturalExpressions: [], vocabularyUsage: [], improvements: [] };
-function setup(saveError = null) {
+function setup(saveError = null, vocabulary = []) {
   globalThis.writingIdentity = { id: 'learner' };
   globalThis.savedResult = null;
   globalThis.writingDb = { from(table) { return {
     select() { return this; }, eq() { return this; }, abortSignal() { return this; }, order() { return this; },
-    limit() { return { data: [], error: null }; },
+    limit() { return { data: vocabulary, error: null }; },
     maybeSingle() { return { data: { setup: { proficiency: 'novice', preferences: { showFurigana: true, showGrammar: false, showVocabulary: true, showNaturalExpressions: true } } } }; },
     insert(row) { assert.equal(table, 'writing_practice_results'); globalThis.savedResult = row; return { error: saveError }; },
   }; } };
@@ -27,14 +27,14 @@ function setup(saveError = null) {
 const req = body => new Request('http://localhost/api/writing', { method: 'POST', body: JSON.stringify(body) });
 const provider = value => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }] });
 
-test('generation uses current profile and saved browser vocabulary', async t => {
-  setup();
+test('generation uses the current profile and saved vocabulary', async t => {
+  setup(null, [{ vocabulary: { term: '図書館', reading: 'としょかん', gloss: 'library' } }]);
   t.mock.method(globalThis, 'fetch', async (_, options) => {
     const text = JSON.parse(options.body).contents[0].parts[0].text;
     assert.match(text, /N5/); assert.match(text, /図書館/); assert.match(text, /showGrammar\":false/);
     return provider(exercise);
   });
-  const response = await generate(req({ savedTerms: ['図書館'] }));
+  const response = await generate(req({}));
   assert.equal(response.status, 200); assert.deepEqual((await response.json()).exercise, exercise);
 });
 test('evaluation persists validated feedback for the authenticated learner', async t => {

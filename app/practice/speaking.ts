@@ -17,7 +17,6 @@ export const speakingTopics: Record<SpeakingTopic, string> = {
 export const startSpeakingSchema = z.strictObject({
   topic,
   mode: z.enum(['voice', 'text']).default('voice'),
-  savedTerms: z.array(z.string().trim().min(1).max(80)).max(40).optional(),
 });
 
 export type SpeakingMode = z.infer<typeof startSpeakingSchema>['mode'];

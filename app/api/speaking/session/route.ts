@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const learner = await readPracticeLearnerContext(db, identity.id, input.data.savedTerms);
+    const learner = await readPracticeLearnerContext(db, identity.id);
     if (!learner) return speakingError(404, 'profile_not_found', 'Complete onboarding before starting a conversation.');
 
     const { topic, mode } = input.data;

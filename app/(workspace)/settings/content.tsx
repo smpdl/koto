@@ -11,7 +11,7 @@ import { useInteractionSounds, useLearner } from '../../workspace';
 
 export default function Settings({ email }: { email: string | null }) {
   const { enabled, setEnabled } = useInteractionSounds();
-  const [learner] = useLearner();
+  const learner = useLearner();
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 

@@ -308,7 +308,7 @@ M3 stores conversation metadata in `production_practice_sessions`, keyed to the
 existing `learning_setup` profile. The proposed `practice_sessions` and
 `practice_attempts` tables define the vocabulary quiz contract. The learner
 context service reads the proposed `user_vocabulary` and `vocabulary` tables
-when available and accepts the app's existing browser-saved glossary terms.
+when available and works without vocabulary when none has been saved.
 
 ## 9. Shared Learner Context Service
 

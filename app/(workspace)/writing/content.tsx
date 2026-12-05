@@ -6,7 +6,7 @@ import type { Level } from '../../data';
 import { exerciseSchema, feedbackSchema, type Exercise, type Feedback } from '../../practice/writing';
 
 export default function Writing({ accountId }: { accountId: string }) {
-  const [learner] = useLearner();
+  const learner = useLearner();
   const [exercise, setExercise] = useState<Exercise | null>(null);
   const [draft, setDraft] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);

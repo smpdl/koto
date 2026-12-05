@@ -11,7 +11,6 @@ const preferencesSchema = z.strictObject({
   showNaturalExpressions: z.boolean(),
 });
 
-export const preferenceKeys = preferencesSchema.keyof().options;
 export const onboardingInputSchema = z.strictObject({
   proficiency: z.enum(proficiencyLevels),
   preferences: preferencesSchema,
@@ -20,10 +19,6 @@ export const onboardingInputSchema = z.strictObject({
 export type Proficiency = (typeof proficiencyLevels)[number];
 export type Preferences = z.infer<typeof preferencesSchema>;
 export type OnboardingInput = z.infer<typeof onboardingInputSchema>;
-
-export function isOnboardingInput(value: unknown): value is OnboardingInput {
-  return onboardingInputSchema.safeParse(value).success;
-}
 
 export const defaultPreferences: Preferences = {
   showFurigana: true,

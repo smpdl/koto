@@ -25,8 +25,6 @@ export async function verifiedIdentity(db: Awaited<ReturnType<typeof client>>) {
   return claims?.sub ? { id: claims.sub, email: claims.email || null } : null;
 }
 
-export { readLearnerProfile as readLearningSetup };
-
 export const account = cache(async () => {
   const db = await client();
   const identity = await verifiedIdentity(db);

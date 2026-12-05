@@ -103,7 +103,7 @@ export function Practice() {
 type ProfileData = { saved: ReviewedWord[]; history: History[] };
 
 export function Profile() {
-  const [learner] = useLearner();
+  const learner = useLearner();
   const [profile, setProfile] = useState<ProfileData>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);

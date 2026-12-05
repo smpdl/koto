@@ -1,7 +1,8 @@
 'use server';
 
 import { redirect, RedirectType } from 'next/navigation';
-import { client, readLearningSetup } from './session';
+import { client } from './session';
+import { readLearnerProfile } from './learner-profile';
 import { destination, onboardingDestination } from './destination';
 
 function validEmail(email: unknown): email is string {
@@ -34,7 +35,7 @@ export async function authenticate(mode: 'register' | 'login', email: string, pa
   }
   if (!data.session) return 'confirm';
   try {
-    const setup = await readLearningSetup(db, data.session.user.id);
+    const setup = await readLearnerProfile(db, data.session.user.id);
     return { redirectTo: setup ? destination(next) : onboardingDestination(next) };
   } catch {
     return 'setup_unavailable';

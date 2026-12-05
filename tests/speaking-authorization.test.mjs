@@ -38,16 +38,16 @@ function mockDatabase({ vocabulary = [], vocabularyError, sessionError } = {}) {
         },
         insert() { assert.equal(table, 'production_practice_sessions'); return this; },
         single() {
-          return { data: sessionError ? null : { id: 'session-id' }, error: sessionError };
+          return { data: sessionError ? null : { id: '550e8400-e29b-41d4-a716-446655440000' }, error: sessionError };
         },
       };
     },
   };
 }
 
-function startSpeaking(mode = 'voice', savedTerms = []) {
+function startSpeaking(mode = 'voice') {
   return POST(new Request('http://localhost/api/speaking/session', {
-    method: 'POST', body: JSON.stringify({ mode, topic: 'restaurant', savedTerms }),
+    method: 'POST', body: JSON.stringify({ mode, topic: 'restaurant' }),
   }));
 }
 
@@ -66,15 +66,15 @@ test('explains the missing Eleven Agents Write scope for voice and text sessions
   }
 });
 
-test('starts with browser vocabulary when hosted vocabulary is unavailable', async t => {
+test('starts without vocabulary when the vocabulary table is unavailable', async t => {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ token: 'voice-token', conversation_id: 'provider-id' }));
 
   for (const code of ['42703', '42501']) {
     mockDatabase({ vocabularyError: { code } });
-    const response = await startSpeaking('voice', ['図書館']);
+    const response = await startSpeaking();
     assert.equal(response.status, 200, code);
     const { dynamicVariables } = await response.json();
-    assert.equal(JSON.parse(dynamicVariables.koto_vocabulary)[0].term, '図書館');
+    assert.deepEqual(JSON.parse(dynamicVariables.koto_vocabulary), []);
   }
 });
 
