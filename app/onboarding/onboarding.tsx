@@ -1,11 +1,13 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { Frog } from './frog';
 import {
   isOnboardingInput, preferenceKeys, proficiencyLevels,
   type IncompleteProfile, type Preference, type Preferences, type Proficiency,
 } from './profile';
+import { ResponsePreview } from './response-preview';
 import styles from './onboarding.module.css';
 
 const stepNames = ['Welcome', 'Japanese proficiency', 'Learning preferences'] as const;
@@ -26,7 +28,7 @@ function Icon({ name }: { name: keyof typeof icons }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d={icons[name]} />
+      <path d={icons[name]} pathLength={name === 'check' ? 1 : undefined} />
     </svg>
   );
 }
@@ -94,6 +96,7 @@ export function Onboarding({ initialProfile }: { initialProfile?: IncompleteProf
   const [error, setError] = useState('');
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const successMarkRef = useRef<HTMLSpanElement>(null);
   const isNavigating = useRef(false);
   const isSaving = useRef(false);
   const submitting = submission !== 'idle';
@@ -104,6 +107,17 @@ export function Onboarding({ initialProfile }: { initialProfile?: IncompleteProf
     headingRef.current?.focus({ preventScroll: true });
     isNavigating.current = false;
   }, [step]);
+
+  useEffect(() => {
+    if (submission !== 'saved') return;
+
+    let cancelled = false;
+    const animations = successMarkRef.current?.getAnimations({ subtree: true }) ?? [];
+    void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+      if (!cancelled) router.replace('/');
+    });
+    return () => { cancelled = true; };
+  }, [router, submission]);
 
   async function goTo(next: Step) {
     if (isNavigating.current || isSaving.current || next === step) return;
@@ -152,7 +166,6 @@ export function Onboarding({ initialProfile }: { initialProfile?: IncompleteProf
 
       if (response.ok && (await response.json())?.saved === true) {
         setSubmission('saved');
-        router.replace('/');
         return;
       }
     } catch {
@@ -180,9 +193,11 @@ export function Onboarding({ initialProfile }: { initialProfile?: IncompleteProf
           aria-labelledby="onboarding-heading" inert={leaving}>
           {step === 0 ? (
             <>
-              <div className={styles.mascot} aria-hidden="true">
-                <span className={styles.greeting} lang="ja">こんにちは！</span>
-                <img className={styles.frog} src="/onboarding/frog.svg" alt="" width={174} height={136} />
+              <div className={styles.mascot}>
+                <span className={styles.greeting} lang="ja" aria-hidden="true">こんにちは！</span>
+                <div className={styles.frogEntrance}>
+                  <Frog />
+                </div>
               </div>
               <h1 id="onboarding-heading" ref={headingRef} className={styles.heading} tabIndex={-1}>Welcome to Koto.</h1>
               <p className={styles.intro}>Make every word count.<br />Your personal AI companion for learning Japanese.</p>
@@ -224,14 +239,17 @@ export function Onboarding({ initialProfile }: { initialProfile?: IncompleteProf
                 <p id="choices-helper" className={styles.helper}>
                   {step === 1 ? 'Not sure? Choose the closest level.' : 'Select any combination that works for you.'}
                 </p>
+                {step === 2 && <ResponsePreview preferences={preferences} />}
                 <div className={styles.actions}>
                   <button type="button" className={styles.back} disabled={submitting} onClick={() => void goTo(step === 1 ? 0 : 1)}>
                     <Icon name="back" /> Back
                   </button>
-                  <button type="submit" className={styles.primary} data-final={step === 2}
+                  <button type="submit" className={styles.primary} data-final={step === 2} data-saved={submission === 'saved'}
                     disabled={submitting || (step === 1 && !proficiency)}>
                     {step === 1 ? 'Continue' : { idle: 'Start learning', saving: 'Saving…', saved: 'Saved' }[submission]}
-                    <Icon name={submission === 'saved' ? 'check' : 'next'} />
+                    {submission === 'saved'
+                      ? <span className={styles.successMark} ref={successMarkRef}><Icon name="check" /></span>
+                      : <Icon name="next" />}
                   </button>
                 </div>
               </form>

@@ -126,12 +126,39 @@
   font-family: 'Noto Sans JP', 'Yu Gothic', sans-serif;
   font-size: .625rem;
   line-height: 1.4;
+  animation: greet 420ms var(--ease) 150ms backwards;
+}
+
+.frogEntrance {
+  animation: greet 450ms var(--ease) backwards;
 }
 
 .frog {
   display: block;
   inline-size: 174px;
   block-size: auto;
+  transform-origin: center 88%;
+  animation: breathe 3s ease-in-out 450ms infinite;
+}
+
+.frogEyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5s ease-in-out infinite;
+}
+
+@keyframes greet {
+  from { opacity: .5; transform: translateY(5px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes breathe {
+  50% { transform: scale(1.025, 1.035); }
+}
+
+@keyframes blink {
+  0%, 92%, 98%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(.08); }
 }
 
 .benefits {
@@ -149,6 +176,21 @@
   grid-template-columns: 40px minmax(0, 1fr);
   align-items: center;
   gap: 13px;
+}
+
+.benefits li,
+.choices .choice {
+  animation: itemEnter 400ms var(--ease) backwards;
+}
+
+.benefits li:nth-of-type(2), .choices .choice:nth-of-type(2) { animation-delay: 45ms; }
+.benefits li:nth-of-type(3), .choices .choice:nth-of-type(3) { animation-delay: 90ms; }
+.choices .choice:nth-of-type(4) { animation-delay: 135ms; }
+.choices .choice:nth-of-type(5) { animation-delay: 180ms; }
+
+@keyframes itemEnter {
+  from { opacity: .7; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
 }
 
 .iconTile {
@@ -269,6 +311,105 @@
   text-align: center;
 }
 
+.preview {
+  margin-block-start: 8px;
+}
+
+.previewToggle {
+  display: flex;
+  min-block-size: 44px;
+  align-items: center;
+  gap: 5px;
+  margin-inline: auto;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--forest);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.previewToggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.previewArrow {
+  transition: transform 180ms var(--ease);
+}
+
+.previewToggle[aria-expanded='true'] .previewArrow {
+  transform: rotate(180deg);
+}
+
+.reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 300ms var(--ease), opacity 250ms var(--ease);
+}
+
+.reveal[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.revealClip {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.example {
+  margin-block-start: 4px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #f1f4eb;
+  overflow-wrap: anywhere;
+}
+
+.exampleJapanese {
+  margin: 0;
+  font-family: 'Noto Sans JP', 'Yu Gothic', sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.exampleJapanese rt {
+  color: var(--forest);
+  font-size: .65em;
+  transition: opacity 250ms var(--ease), visibility 0s;
+}
+
+.exampleJapanese rt[aria-hidden='true'] {
+  visibility: hidden;
+  opacity: 0;
+  transition-delay: 0s, 250ms;
+}
+
+.exampleTranslation,
+.exampleSection p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.exampleSection {
+  margin-block-start: 12px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--border);
+}
+
+.exampleSection h3 {
+  margin: 0;
+  font-size: .875rem;
+  font-weight: 800;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -304,6 +445,24 @@
   background: #e0e9d8;
   color: var(--muted);
   cursor: default;
+}
+
+.primary[data-saved='true'] {
+  background: var(--forest);
+  color: #fff;
+}
+
+.successMark {
+  display: inline-flex;
+}
+
+.successMark path {
+  animation: drawCheck 220ms var(--ease);
+}
+
+@keyframes drawCheck {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
 }
 
 .actions .primary {
@@ -343,7 +502,8 @@
 .heading:focus-visible,
 .choice:has(:focus-visible),
 .primary:focus-visible,
-.back:focus-visible {
+.back:focus-visible,
+.previewToggle:focus-visible {
   outline: 2px solid var(--forest);
   outline-offset: 3px;
 }
